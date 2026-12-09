@@ -1,1 +1,1 @@
-console.log("config geladen");
+const QUIZ={solution:"EB wünscht Frohe Weihnachten!",questions:[{id:"v1",pos:[0,5,10,15,20],question:"PLATZHALTER 1",answers:["A","B","C"],correct:0},{id:"v2",pos:[1,6,11,16,21],question:"PLATZHALTER 2",answers:["A","B","C"],correct:1},{id:"v3",pos:[2,7,12,17,22],question:"PLATZHALTER 3",answers:["A","B","C"],correct:2},{id:"v4",pos:[3,8,13,18,23],question:"PLATZHALTER 4",answers:["A","B","C"],correct:0},{id:"v5",pos:[4,9,14,19,24,25,26,27],question:"PLATZHALTER 5",answers:["A","B","C"],correct:1}]};
