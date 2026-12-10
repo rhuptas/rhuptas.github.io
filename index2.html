@@ -93,10 +93,13 @@
     }
 
     .brand-logo {
-      width: 32px;
-      height: 32px;
+      height: 36px;
+      width: auto;
+      background: #ffffff;
+      padding: 4px 8px;
+      border-radius: 8px;
       flex-shrink: 0;
-      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
     }
 
     header p {
@@ -487,10 +490,7 @@
     <header>
       <h1>
         <!-- Vodafone Speechmark Logo als eingebettetes Vektor-SVG -->
-        <svg class="brand-logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-label="Vodafone Logo">
-          <circle cx="50" cy="50" r="48" fill="#e60000" stroke="#ffffff" stroke-width="2" />
-          <path fill="#ffffff" d="M 71 7 C 52 9 37 22 37 41 C 37 41.3 37 41.7 37.02 42 A 23 23 0 1 1 54.5 31 C 55.2 20 62 11.5 71 7 Z" />
-        </svg>
+       <img src="330px-Vodafone_Logo.png" alt="Vodafone Logo" class="brand-logo" />
         <span>🎄 Weihnachts-Quiz</span>
       </h1>
       <p>Beantworte die Fragen der 5 Vorträge und knacke das Lösungswort!</p>
