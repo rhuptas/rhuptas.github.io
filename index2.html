@@ -86,12 +86,23 @@
       color: var(--accent-gold);
       letter-spacing: 0.5px;
       text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .brand-logo {
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
     }
 
     header p {
       font-size: 0.92rem;
       color: var(--text-muted);
-      margin-top: 4px;
+      margin-top: 6px;
     }
 
     /* Lösungswort-Gitter ("Kreuzworträtsel-Leiste") */
@@ -182,7 +193,7 @@
       100% { transform: scale(1.03) rotate(0deg); }
     }
 
-    /* Fortschrittsanzeige der 5 Vorträge */
+    /* Fortschrittsanzeige der 5 Vorträge (rein visuell, nicht klickbar) */
     .progress-bar-wrap {
       margin-top: 16px;
       padding-top: 12px;
@@ -204,7 +215,8 @@
       background: rgba(255, 255, 255, 0.08);
       color: var(--text-muted);
       border: 1px solid transparent;
-      text-decoration: none;
+      user-select: none;
+      cursor: default;
       transition: 0.2s;
     }
 
@@ -270,13 +282,18 @@
       transition: all 0.2s ease;
     }
 
-    .option-btn:hover:not(:disabled) {
+    .option-btn:hover:not(:disabled):not(.locked-item) {
       background: rgba(255, 255, 255, 0.12);
       border-color: var(--accent-gold);
     }
 
-    .option-btn:disabled {
+    .option-btn:disabled,
+    .option-btn.locked-item {
       cursor: default;
+    }
+
+    .option-btn.locked-item {
+      opacity: 0.65;
     }
 
     .option-key {
@@ -468,7 +485,14 @@
 
   <div class="container">
     <header>
-      <h1>🎄 Weihnachts-Quiz</h1>
+      <h1>
+        <!-- Vodafone Speechmark Logo als eingebettetes Vektor-SVG -->
+        <svg class="brand-logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-label="Logo">
+          <circle cx="50" cy="50" r="49" fill="#ffffff" />
+          <path fill="#e60000" fill-rule="evenodd" d="M 50 1 A 49 49 0 1 0 50 99 A 49 49 0 1 0 50 1 Z M 71 7 C 52 9 37 22 37 41 C 37 41.3 37 41.7 37.02 42 A 23 23 0 1 1 54.5 31 C 55.2 20 62 11.5 71 7 Z" />
+        </svg>
+        <span>🎄 Weihnachts-Quiz</span>
+      </h1>
       <p>Beantworte die Fragen der 5 Vorträge und knacke das Lösungswort!</p>
     </header>
 
@@ -502,10 +526,6 @@
     // =========================================================================
     // 1. DATENMODELL: LÖSUNGSWORT & DIE 5 VORTRAGS-FRAGEN
     // =========================================================================
-    // Lösungswort ohne Leerzeichen: "FROHEWEIHNACHTEN" (16 Buchstaben)
-    // Index-Mapping:
-    //  0: F |  1: R |  2: O |  3: H |  4: E
-    //  5: W |  6: E |  7: I |  8: H |  9: N | 10: A | 11: C | 12: H | 13: T | 14: E | 15: N
     const WORD_1 = "FROHE";       // Indices 0..4
     const WORD_2 = "WEIHNACHTEN"; // Indices 5..15
     const FULL_SOLUTION = WORD_1 + WORD_2;
@@ -523,7 +543,6 @@
         correctKey: "A",
         unlockLabel: "W, E, I",
         unlockSourceWord: "zwei",
-        // Exakt die drei Buchstaben "Wei" im Wort WEIHNACHTEN (Indices 5, 6, 7)
         unlockIndices: [5, 6, 7]
       },
       {
@@ -538,7 +557,6 @@
         correctKey: "C",
         unlockLabel: "N, C, A",
         unlockSourceWord: "Sign On – Call",
-        // Alle N (9, 15), C (11) und A (10) in FROHE WEIHNACHTEN
         unlockIndices: [9, 10, 11, 15]
       },
       {
@@ -553,7 +571,6 @@
         correctKey: "B",
         unlockLabel: "E, T",
         unlockSourceWord: "Excel Cost Sheet",
-        // Alle E (4, 6, 14) und T (13) in FROHE WEIHNACHTEN
         unlockIndices: [4, 6, 13, 14]
       },
       {
@@ -568,7 +585,6 @@
         correctKey: "B",
         unlockLabel: "R, O",
         unlockSourceWord: "Wide Area Network",
-        // Alle R (1) und O (2) in FROHE WEIHNACHTEN
         unlockIndices: [1, 2]
       },
       {
@@ -583,7 +599,6 @@
         correctKey: "A",
         unlockLabel: "F, H",
         unlockSourceWord: "Filtern nicht möglich auf bestimmtes Portfolio",
-        // Alle F (0) und H (3, 8, 12) in FROHE WEIHNACHTEN
         unlockIndices: [0, 3, 8, 12]
       }
     ];
@@ -660,7 +675,7 @@
         }
       }
 
-      // Fortschrittstext & Badges
+      // Fortschrittstext & rein visuelle Badges (keine Links!)
       document.getElementById("progress-text").textContent =
         `Fortschritt: ${solved.length} von ${QUESTIONS.length} Vorträgen gelöst`;
 
@@ -672,11 +687,10 @@
 
       QUESTIONS.forEach(q => {
         const isDone = solved.includes(q.id);
-        const badge = document.createElement("a");
-        badge.href = `?q=${q.id}`;
+        const badge = document.createElement("span");
         badge.className = "step-badge" + (isDone ? " done" : "") + (currentQ === q.id ? " active" : "");
         badge.textContent = isDone ? `✓ V${q.id}` : `V${q.id}`;
-        badge.title = `${q.lecture}${isDone ? " (gelöst)" : ""}`;
+        badge.title = `${q.lecture}${isDone ? " (gelöst)" : " (ausstehend)"}`;
         stepsContainer.appendChild(badge);
       });
     }
@@ -807,6 +821,7 @@
       }
 
       // C) STARTSEITE / ÜBERSICHT (wenn kein ?q= Parameter übergeben wurde)
+      // Ungelöste Vorträge sind sichtbar, aber NICHT klickbar!
       if (solved.length === QUESTIONS.length) {
         renderVictoryCard(main);
       } else {
@@ -814,24 +829,35 @@
           <div class="lecture-tag">Willkommen im Teams-Call</div>
           <h2 style="font-size: 1.25rem; margin-bottom: 10px;">So funktioniert das Weihnachtsquiz</h2>
           <p style="font-size: 0.95rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 16px;">
-            Am Ende jedes der <strong>5 Vorträge</strong> wird ein QR-Code eingeblendet. Scanne ihn einfach mit deinem Smartphone (oder klicke auf den Link im Chat).
+            Am Ende jedes der <strong>5 Vorträge</strong> wird ein QR-Code eingeblendet. Scanne ihn einfach mit deinem Smartphone (oder nutze den Link im Chat).
             Jede richtige Antwort schaltet automatisch die passenden Buchstaben oben im Lösungswort frei!
           </p>
           <div class="options-list">
             ${QUESTIONS.map(q => {
               const done = solved.includes(q.id);
+              if (done) {
+                return `
+                  <a href="?q=${q.id}" class="option-btn" style="text-decoration:none; border-color: var(--accent-green);">
+                    <span class="option-key" style="background: var(--accent-green); color: #0b251c;">✓</span>
+                    <span>
+                      <strong>${q.lecture}</strong>
+                      <span style="display:block; font-size:0.82rem; color: var(--text-muted);">
+                        Gelöst – Buchstaben (${q.unlockLabel}) freigeschaltet
+                      </span>
+                    </span>
+                  </a>
+                `;
+              }
               return `
-                <a href="?q=${q.id}" class="option-btn" style="text-decoration:none; ${done ? 'border-color: var(--accent-green);' : ''}">
-                  <span class="option-key" style="${done ? 'background: var(--accent-green); color: #0b251c;' : ''}">
-                    ${done ? '✓' : q.id}
-                  </span>
+                <div class="option-btn locked-item" aria-disabled="true">
+                  <span class="option-key">${q.id}</span>
                   <span>
                     <strong>${q.lecture}</strong>
                     <span style="display:block; font-size:0.82rem; color: var(--text-muted);">
-                      ${done ? `Gelöst – Buchstaben (${q.unlockLabel}) freigeschaltet` : 'Zur Frage wechseln →'}
+                      🔒 Wird nach dem Vortrag per QR-Code freigeschaltet
                     </span>
                   </span>
-                </a>
+                </div>
               `;
             }).join("")}
           </div>
@@ -844,7 +870,6 @@
       const allBtns = document.querySelectorAll(".option-btn");
 
       if (selectedKey === questionObj.correctKey) {
-        // Richtig!
         allBtns.forEach(b => (b.disabled = true));
         clickedBtn.classList.add("correct");
 
@@ -860,7 +885,6 @@
           }
         }, 850);
       } else {
-        // Falsch – Teilnehmer darf nochmal tippen
         clickedBtn.classList.add("wrong");
         setTimeout(() => clickedBtn.classList.remove("wrong"), 500);
         feedbackBox.className = "feedback-box error";
@@ -913,7 +937,6 @@
       }
     }
 
-    // PNG-Download für die QR-Codes in PowerPoint
     function downloadQr(qId) {
       const wrapper = document.getElementById(`qr-box-${qId}`);
       const canvas = wrapper.querySelector("canvas");
@@ -926,7 +949,6 @@
       link.click();
     }
 
-    // Dezente Schneeflocken erzeugen
     function initSnow() {
       const container = document.getElementById("snowflakes");
       const count = 18;
@@ -942,7 +964,6 @@
       }
     }
 
-    // Initialisierung beim Laden der Seite
     initSnow();
     renderPuzzleGrid();
     renderMainView();
