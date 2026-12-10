@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weihnachtsquiz 🎄</title>
+  <!-- QR-Code Generator Bibliothek (für die PowerPoint-Vorbereitung) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Konfetti-Effekt für das Finale -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    :root {
+      --bg-dark: #0b251c;
+      --bg-card: #13382b;
+      --accent-gold: #f5b942;
+      --accent-gold-light: #ffe08a;
+      --accent-red: #c93b3b;
+      --accent-green: #2ecc71;
+      --text-light: #f8faf9;
+      --text-muted: #b5c7c0;
+      --tile-empty: #1b4a3a;
+      --tile-border: #2e6f58;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at top, #154534 0%, var(--bg-dark) 100%);
+      color: var(--text-light);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 14px 40px;
+      overflow-x: hidden;
+    }
+
+    /* Dezenter Schneefall im Hintergrund */
+    .snowflakes {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .snowflake {
+      position: absolute;
+      top: -10px;
+      color: rgba(255, 255, 255, 0.25);
+      font-size: 1em;
+      animation: fall linear infinite;
+    }
+
+    @keyframes fall {
+      to {
+        transform: translateY(105vh);
+      }
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 640px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 4px;
+    }
+
+    header h1 {
+      font-size: 1.7rem;
+      color: var(--accent-gold);
+      letter-spacing: 0.5px;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    }
+
+    header p {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Lösungswort-Gitter ("Kreuzworträtsel-Leiste") */
+    .puzzle-box {
+      background: rgba(19, 56, 43, 0.9);
+      border: 1px solid var(--tile-border);
+      border-radius: 16px;
+      padding: 18px 12px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      text-align: center;
+    }
+
+    .puzzle-label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--accent-gold-light);
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+
+    .word-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .word-row {
+      display: flex;
+      justify-content: center;
+      gap: 5px;
+      flex-wrap: nowrap;
+    }
+
+    .letter-tile {
+      width: 30px;
+      height: 38px;
+      background: var(--tile-empty);
+      border: 2px solid var(--tile-border);
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: transparent;
+      transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      position: relative;
+      user-select: none;
+    }
+
+    /* Kompaktere Kästchen für das 11-buchstabige Wort "WEIHNACHTEN" auf schmalen Handys */
+    .word-row.long-word .letter-tile {
+      width: 25px;
+      height: 34px;
+      font-size: 1rem;
+    }
+
+    @media (min-width: 480px) {
+      .letter-tile {
+        width: 38px;
+        height: 46px;
+        font-size: 1.35rem;
+      }
+      .word-row.long-word .letter-tile {
+        width: 34px;
+        height: 44px;
+        font-size: 1.25rem;
+      }
+    }
+
+    .letter-tile.unlocked {
+      background: linear-gradient(145deg, var(--accent-gold), #d9971e);
+      border-color: #fff3c4;
+      color: #1a1a1a;
+      box-shadow: 0 0 14px rgba(245, 185, 66, 0.55);
+      transform: scale(1.03);
+    }
+
+    .letter-tile.just-unlocked {
+      animation: popIn 0.65s ease forwards;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.4) rotate(-10deg); }
+      60% { transform: scale(1.25) rotate(4deg); }
+      100% { transform: scale(1.03) rotate(0deg); }
+    }
+
+    /* Fortschrittsanzeige der 5 Vorträge */
+    .progress-bar-wrap {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .progress-steps {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .step-badge {
+      padding: 5px 11px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      text-decoration: none;
+      transition: 0.2s;
+    }
+
+    .step-badge.done {
+      background: rgba(46, 204, 113, 0.2);
+      color: #6ef7a7;
+      border-color: rgba(46, 204, 113, 0.5);
+    }
+
+    .step-badge.active {
+      border-color: var(--accent-gold);
+      color: var(--accent-gold);
+    }
+
+    /* Hauptkarte (Frage / Übersicht / Finale) */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--tile-border);
+      border-radius: 16px;
+      padding: 22px 18px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .lecture-tag {
+      display: inline-block;
+      background: rgba(245, 185, 66, 0.18);
+      color: var(--accent-gold);
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .question-text {
+      font-size: 1.18rem;
+      line-height: 1.45;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      background: rgba(255, 255, 255, 0.06);
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 14px 16px;
+      color: var(--text-light);
+      font-size: 1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: all 0.2s ease;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: var(--accent-gold);
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+    }
+
+    .option-key {
+      min-width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--accent-gold);
+    }
+
+    .option-btn.correct {
+      background: rgba(46, 204, 113, 0.22);
+      border-color: var(--accent-green);
+    }
+
+    .option-btn.correct .option-key {
+      background: var(--accent-green);
+      color: #0b251c;
+    }
+
+    .option-btn.wrong {
+      background: rgba(201, 59, 59, 0.25);
+      border-color: var(--accent-red);
+      animation: shake 0.35s ease;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+
+    .feedback-box {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      line-height: 1.45;
+      display: none;
+    }
+
+    .feedback-box.success {
+      display: block;
+      background: rgba(46, 204, 113, 0.16);
+      border: 1px solid rgba(46, 204, 113, 0.45);
+      color: #b7f7d0;
+    }
+
+    .feedback-box.error {
+      display: block;
+      background: rgba(201, 59, 59, 0.2);
+      border: 1px solid rgba(201, 59, 59, 0.5);
+      color: #ffc2c2;
+    }
+
+    .highlight-letters {
+      display: inline-block;
+      background: var(--accent-gold);
+      color: #111;
+      font-weight: 800;
+      padding: 1px 7px;
+      border-radius: 5px;
+      margin: 0 2px;
+      letter-spacing: 1px;
+    }
+
+    /* Fliegender Buchstabe Animation */
+    .flying-letter {
+      position: fixed;
+      z-index: 9999;
+      background: var(--accent-gold);
+      color: #111;
+      font-weight: 800;
+      font-size: 1.2rem;
+      width: 34px;
+      height: 40px;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 16px rgba(245, 185, 66, 0.8);
+      pointer-events: none;
+      transition: all 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Finale Banner */
+    .victory-banner {
+      text-align: center;
+      padding: 10px 6px;
+    }
+
+    .victory-banner h2 {
+      font-size: 1.65rem;
+      color: var(--accent-gold);
+      margin-bottom: 10px;
+    }
+
+    .victory-banner p {
+      color: var(--text-light);
+      line-height: 1.5;
+      font-size: 1rem;
+    }
+
+    /* Admin / QR-Code Generator Ansicht */
+    .admin-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      margin-top: 14px;
+    }
+
+    @media (min-width: 520px) {
+      .admin-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .qr-card {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--tile-border);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .qr-wrapper {
+      background: #ffffff;
+      padding: 10px;
+      border-radius: 8px;
+      display: inline-block;
+    }
+
+    .btn-small {
+      background: var(--accent-gold);
+      color: #111;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .btn-small:hover {
+      background: var(--accent-gold-light);
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid var(--tile-border);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+
+    .url-preview {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      word-break: break-all;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 10px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    footer a {
+      color: var(--accent-gold-light);
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="snowflakes" id="snowflakes"></div>
+
+  <div class="container">
+    <header>
+      <h1>🎄 Weihnachts-Quiz</h1>
+      <p>Beantworte die Fragen der 5 Vorträge und knacke das Lösungswort!</p>
+    </header>
+
+    <!-- LÖSUNGSWORT / KREUZWORTRÄTSEL-GITTER -->
+    <section class="puzzle-box" aria-label="Lösungswort">
+      <div class="puzzle-label">Gesuchtes Lösungswort</div>
+      <div class="word-group" id="puzzle-grid">
+        <!-- Zeile 1: FROHE (Indices 0..4) -->
+        <div class="word-row" id="row-word-1"></div>
+        <!-- Zeile 2: WEIHNACHTEN (Indices 5..15) -->
+        <div class="word-row long-word" id="row-word-2"></div>
+      </div>
+
+      <div class="progress-bar-wrap">
+        <div style="font-size: 0.8rem; color: var(--text-muted);" id="progress-text">
+          Fortschritt: 0 von 5 Vorträgen gelöst
+        </div>
+        <div class="progress-steps" id="progress-steps"></div>
+      </div>
+    </section>
+
+    <!-- HAUPTBEREICH (FRAGE, ÜBERSICHT ODER ADMIN-QR-CODES) -->
+    <main class="card" id="main-content"></main>
+
+    <footer>
+      <a href="?admin=true">QR-Codes für Vorträge anzeigen</a>
+    </footer>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DATENMODELL: LÖSUNGSWORT & DIE 5 VORTRAGS-FRAGEN
+    // =========================================================================
+    // Lösungswort ohne Leerzeichen: "FROHEWEIHNACHTEN" (16 Buchstaben)
+    // Index-Mapping:
+    //  0: F |  1: R |  2: O |  3: H |  4: E
+    //  5: W |  6: E |  7: I |  8: H |  9: N | 10: A | 11: C | 12: H | 13: T | 14: E | 15: N
+    const WORD_1 = "FROHE";       // Indices 0..4
+    const WORD_2 = "WEIHNACHTEN"; // Indices 5..15
+    const FULL_SOLUTION = WORD_1 + WORD_2;
+
+    const QUESTIONS = [
+      {
+        id: 1,
+        lecture: "Vortrag 1",
+        question: "Wie viele Personen wurden auf der Folie „Unsere Jubilare“ zelebriert?",
+        options: [
+          { key: "A", text: "zwei" },
+          { key: "B", text: "vier" },
+          { key: "C", text: "sechs" }
+        ],
+        correctKey: "A",
+        unlockLabel: "W, E, I",
+        unlockSourceWord: "zwei",
+        // Exakt die drei Buchstaben "Wei" im Wort WEIHNACHTEN (Indices 5, 6, 7)
+        unlockIndices: [5, 6, 7]
+      },
+      {
+        id: 2,
+        lecture: "Vortrag 2",
+        question: "Womit starten wir bei Bids, um die Anforderungen des Kunden genau zu verstehen?",
+        options: [
+          { key: "A", text: "Lessons Learned" },
+          { key: "B", text: "EDRA2" },
+          { key: "C", text: "Sign On – Call" }
+        ],
+        correctKey: "C",
+        unlockLabel: "N, C, A",
+        unlockSourceWord: "Sign On – Call",
+        // Alle N (9, 15), C (11) und A (10) in FROHE WEIHNACHTEN
+        unlockIndices: [9, 10, 11, 15]
+      },
+      {
+        id: 3,
+        lecture: "Vortrag 3",
+        question: "Mit welchem Mittel wurden Projektkosten gemanaged, als es den Cost Challenger noch nicht gab?",
+        options: [
+          { key: "A", text: "WBS Management Tool" },
+          { key: "B", text: "Excel Cost Sheet" },
+          { key: "C", text: "CAPEX Board" }
+        ],
+        correctKey: "B",
+        unlockLabel: "E, T",
+        unlockSourceWord: "Excel Cost Sheet",
+        // Alle E (4, 6, 14) und T (13) in FROHE WEIHNACHTEN
+        unlockIndices: [4, 6, 13, 14]
+      },
+      {
+        id: 4,
+        lecture: "Vortrag 4",
+        question: "Welcher geographische Netzwerk-Typ ist Gegenstand von Los 1 bei einem großen Kunden?",
+        options: [
+          { key: "A", text: "Local Area Network" },
+          { key: "B", text: "Wide Area Network" },
+          { key: "C", text: "Lose? Gibt‘s nur bei Tombolas!" }
+        ],
+        correctKey: "B",
+        unlockLabel: "R, O",
+        unlockSourceWord: "Wide Area Network",
+        // Alle R (1) und O (2) in FROHE WEIHNACHTEN
+        unlockIndices: [1, 2]
+      },
+      {
+        id: 5,
+        lecture: "Vortrag 5",
+        question: "Welcher Kritikpunkt wird bei der gegenwärtigen VEPS-Implementierung genannt?",
+        options: [
+          { key: "A", text: "Filtern nicht möglich auf bestimmtes Portfolio" },
+          { key: "B", text: "VEPS ist nur für DIXI Klo - Projekte geeignet" },
+          { key: "C", text: "Limitiert auf 500 User, obwohl EB viel mehr Personal hat" }
+        ],
+        correctKey: "A",
+        unlockLabel: "F, H",
+        unlockSourceWord: "Filtern nicht möglich auf bestimmtes Portfolio",
+        // Alle F (0) und H (3, 8, 12) in FROHE WEIHNACHTEN
+        unlockIndices: [0, 3, 8, 12]
+      }
+    ];
+
+    const STORAGE_KEY = "xmas_quiz_solved_v1";
+
+    // =========================================================================
+    // 2. SPIELSTAND VERWALTEN (LOCALSTORAGE)
+    // =========================================================================
+    function getSolvedQuestions() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function markQuestionSolved(qId) {
+      const solved = getSolvedQuestions();
+      if (!solved.includes(qId)) {
+        solved.push(qId);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(solved));
+      }
+    }
+
+    function resetProgress() {
+      localStorage.removeItem(STORAGE_KEY);
+      renderPuzzleGrid();
+      renderMainView();
+    }
+
+    function getUnlockedIndices() {
+      const solved = getSolvedQuestions();
+      const set = new Set();
+      QUESTIONS.forEach(q => {
+        if (solved.includes(q.id)) {
+          q.unlockIndices.forEach(idx => set.add(idx));
+        }
+      });
+      return set;
+    }
+
+    // =========================================================================
+    // 3. LÖSUNGSWORT-GITTER & FORTSCHRITT RENDERN
+    // =========================================================================
+    function renderPuzzleGrid(newlyUnlockedIndices = []) {
+      const unlocked = getUnlockedIndices();
+      const solved = getSolvedQuestions();
+
+      const row1 = document.getElementById("row-word-1");
+      const row2 = document.getElementById("row-word-2");
+      row1.innerHTML = "";
+      row2.innerHTML = "";
+
+      for (let i = 0; i < FULL_SOLUTION.length; i++) {
+        const tile = document.createElement("div");
+        tile.className = "letter-tile";
+        tile.id = `tile-${i}`;
+        tile.textContent = FULL_SOLUTION[i];
+
+        if (unlocked.has(i)) {
+          tile.classList.add("unlocked");
+          if (newlyUnlockedIndices.includes(i)) {
+            tile.classList.add("just-unlocked");
+          }
+        }
+
+        if (i < WORD_1.length) {
+          row1.appendChild(tile);
+        } else {
+          row2.appendChild(tile);
+        }
+      }
+
+      // Fortschrittstext & Badges
+      document.getElementById("progress-text").textContent =
+        `Fortschritt: ${solved.length} von ${QUESTIONS.length} Vorträgen gelöst`;
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const currentQ = parseInt(urlParams.get("q"), 10);
+
+      const stepsContainer = document.getElementById("progress-steps");
+      stepsContainer.innerHTML = "";
+
+      QUESTIONS.forEach(q => {
+        const isDone = solved.includes(q.id);
+        const badge = document.createElement("a");
+        badge.href = `?q=${q.id}`;
+        badge.className = "step-badge" + (isDone ? " done" : "") + (currentQ === q.id ? " active" : "");
+        badge.textContent = isDone ? `✓ V${q.id}` : `V${q.id}`;
+        badge.title = `${q.lecture}${isDone ? " (gelöst)" : ""}`;
+        stepsContainer.appendChild(badge);
+      });
+    }
+
+    // =========================================================================
+    // 4. FLUG-ANIMATION DER BUCHSTABEN INS RÄTSEL
+    // =========================================================================
+    function animateLettersToGrid(sourceElement, targetIndices) {
+      const startRect = sourceElement.getBoundingClientRect();
+      const startX = startRect.left + startRect.width / 2;
+      const startY = startRect.top + startRect.height / 2;
+
+      targetIndices.forEach((idx, i) => {
+        const targetTile = document.getElementById(`tile-${idx}`);
+        if (!targetTile) return;
+
+        const targetRect = targetTile.getBoundingClientRect();
+        const flyer = document.createElement("div");
+        flyer.className = "flying-letter";
+        flyer.textContent = FULL_SOLUTION[idx];
+        flyer.style.left = `${startX - 17}px`;
+        flyer.style.top = `${startY - 20}px`;
+        document.body.appendChild(flyer);
+
+        setTimeout(() => {
+          flyer.style.left = `${targetRect.left + (targetRect.width - 34) / 2}px`;
+          flyer.style.top = `${targetRect.top + (targetRect.height - 40) / 2}px`;
+          flyer.style.transform = "scale(1.15)";
+        }, 40 + i * 90);
+
+        setTimeout(() => {
+          flyer.remove();
+          targetTile.classList.add("unlocked", "just-unlocked");
+        }, 800 + i * 90);
+      });
+    }
+
+    // =========================================================================
+    // 5. HAUPTANSICHTEN: FRAGE / FINALE / START / ADMIN-QR-CODES
+    // =========================================================================
+    function renderMainView() {
+      const main = document.getElementById("main-content");
+      const urlParams = new URLSearchParams(window.location.search);
+      const isAdmin = urlParams.get("admin") === "true";
+      const qParam = parseInt(urlParams.get("q"), 10);
+      const solved = getSolvedQuestions();
+
+      // A) ADMIN-ANSICHT FÜR DIE POWERPOINT-FOLIEN (?admin=true)
+      if (isAdmin) {
+        const baseUrl = window.location.href.split("?")[0];
+        main.innerHTML = `
+          <div class="lecture-tag">Präsentations-Vorbereitung</div>
+          <h2 style="font-size: 1.25rem; margin-bottom: 8px;">QR-Codes für deine 5 PowerPoint-Folien</h2>
+          <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.4;">
+            Jeder QR-Code führt direkt zur passenden Vortrags-Frage. Klicke auf „Als PNG speichern“, um den Code in deine Folie einzufügen.
+          </p>
+          <div class="admin-grid" id="qr-grid"></div>
+          <div style="margin-top: 20px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <button class="btn-outline" style="margin-top:0;" onclick="resetProgress()">Eigenen Test-Fortschritt zurücksetzen</button>
+            <a href="${baseUrl}" style="color: var(--accent-gold); font-size: 0.88rem; text-decoration: none; font-weight: 600;">← Zurück zum Quiz</a>
+          </div>
+        `;
+
+        const grid = document.getElementById("qr-grid");
+        QUESTIONS.forEach(q => {
+          const targetUrl = `${baseUrl}?q=${q.id}`;
+          const card = document.createElement("div");
+          card.className = "qr-card";
+          card.innerHTML = `
+            <strong style="color: var(--accent-gold);">${q.lecture}</strong>
+            <div class="qr-wrapper" id="qr-box-${q.id}"></div>
+            <div class="url-preview">${targetUrl}</div>
+            <button class="btn-small" onclick="downloadQr(${q.id})">Als PNG speichern</button>
+          `;
+          grid.appendChild(card);
+
+          new QRCode(document.getElementById(`qr-box-${q.id}`), {
+            text: targetUrl,
+            width: 170,
+            height: 170,
+            colorDark: "#0b251c",
+            colorLight: "#ffffff",
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        });
+        return;
+      }
+
+      // B) EINZELNE FRAGE (?q=1 bis ?q=5)
+      const questionObj = QUESTIONS.find(item => item.id === qParam);
+      if (questionObj) {
+        const alreadySolved = solved.includes(questionObj.id);
+
+        main.innerHTML = `
+          <div class="lecture-tag">${questionObj.lecture} (Frage ${questionObj.id} von 5)</div>
+          <div class="question-text">${questionObj.question}</div>
+          <div class="options-list" id="options-list"></div>
+          <div class="feedback-box" id="feedback-box"></div>
+        `;
+
+        const optionsList = document.getElementById("options-list");
+        const feedbackBox = document.getElementById("feedback-box");
+
+        questionObj.options.forEach(opt => {
+          const btn = document.createElement("button");
+          btn.className = "option-btn";
+          btn.innerHTML = `
+            <span class="option-key">${opt.key}</span>
+            <span>${opt.text}</span>
+          `;
+
+          if (alreadySolved) {
+            btn.disabled = true;
+            if (opt.key === questionObj.correctKey) {
+              btn.classList.add("correct");
+            }
+          } else {
+            btn.addEventListener("click", () => handleAnswer(questionObj, opt.key, btn));
+          }
+
+          optionsList.appendChild(btn);
+        });
+
+        if (alreadySolved) {
+          showSuccessMessage(feedbackBox, questionObj, false);
+        }
+        return;
+      }
+
+      // C) STARTSEITE / ÜBERSICHT (wenn kein ?q= Parameter übergeben wurde)
+      if (solved.length === QUESTIONS.length) {
+        renderVictoryCard(main);
+      } else {
+        main.innerHTML = `
+          <div class="lecture-tag">Willkommen im Teams-Call</div>
+          <h2 style="font-size: 1.25rem; margin-bottom: 10px;">So funktioniert das Weihnachtsquiz</h2>
+          <p style="font-size: 0.95rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 16px;">
+            Am Ende jedes der <strong>5 Vorträge</strong> wird ein QR-Code eingeblendet. Scanne ihn einfach mit deinem Smartphone (oder klicke auf den Link im Chat).
+            Jede richtige Antwort schaltet automatisch die passenden Buchstaben oben im Lösungswort frei!
+          </p>
+          <div class="options-list">
+            ${QUESTIONS.map(q => {
+              const done = solved.includes(q.id);
+              return `
+                <a href="?q=${q.id}" class="option-btn" style="text-decoration:none; ${done ? 'border-color: var(--accent-green);' : ''}">
+                  <span class="option-key" style="${done ? 'background: var(--accent-green); color: #0b251c;' : ''}">
+                    ${done ? '✓' : q.id}
+                  </span>
+                  <span>
+                    <strong>${q.lecture}</strong>
+                    <span style="display:block; font-size:0.82rem; color: var(--text-muted);">
+                      ${done ? `Gelöst – Buchstaben (${q.unlockLabel}) freigeschaltet` : 'Zur Frage wechseln →'}
+                    </span>
+                  </span>
+                </a>
+              `;
+            }).join("")}
+          </div>
+        `;
+      }
+    }
+
+    function handleAnswer(questionObj, selectedKey, clickedBtn) {
+      const feedbackBox = document.getElementById("feedback-box");
+      const allBtns = document.querySelectorAll(".option-btn");
+
+      if (selectedKey === questionObj.correctKey) {
+        // Richtig!
+        allBtns.forEach(b => (b.disabled = true));
+        clickedBtn.classList.add("correct");
+
+        markQuestionSolved(questionObj.id);
+        animateLettersToGrid(clickedBtn, questionObj.unlockIndices);
+
+        setTimeout(() => {
+          renderPuzzleGrid();
+          showSuccessMessage(feedbackBox, questionObj, true);
+
+          if (getSolvedQuestions().length === QUESTIONS.length) {
+            triggerVictoryCelebration();
+          }
+        }, 850);
+      } else {
+        // Falsch – Teilnehmer darf nochmal tippen
+        clickedBtn.classList.add("wrong");
+        setTimeout(() => clickedBtn.classList.remove("wrong"), 500);
+        feedbackBox.className = "feedback-box error";
+        feedbackBox.innerHTML = `<strong>Leider nicht ganz richtig!</strong> Hör noch mal kurz hin oder versuche eine andere Antwort.`;
+      }
+    }
+
+    function showSuccessMessage(feedbackBox, questionObj, isFresh) {
+      const solvedCount = getSolvedQuestions().length;
+      const isComplete = solvedCount === QUESTIONS.length;
+
+      feedbackBox.className = "feedback-box success";
+      if (isComplete) {
+        feedbackBox.innerHTML = `
+          🎉 <strong>Volltreffer!</strong> Die Buchstaben <span class="highlight-letters">${questionObj.unlockLabel}</span> wurden freigeschaltet.<br><br>
+          🎄 <strong>Herzlichen Glückwunsch! Du hast alle 5 Fragen gelöst und das Lösungswort „FROHE WEIHNACHTEN“ komplett geknackt!</strong>
+        `;
+      } else {
+        feedbackBox.innerHTML = `
+          ✅ <strong>Richtig!</strong> Aus <em>„${questionObj.unlockSourceWord}“</em> wurden die Buchstaben
+          <span class="highlight-letters">${questionObj.unlockLabel}</span> oben im Lösungswort freigeschaltet.<br><br>
+          <span style="font-size: 0.88rem; opacity: 0.9;">
+            Dein Fortschritt ist auf diesem Gerät gespeichert. Scanne nach dem nächsten Vortrag einfach den nächsten QR-Code!
+          </span>
+        `;
+      }
+    }
+
+    function renderVictoryCard(container) {
+      container.innerHTML = `
+        <div class="victory-banner">
+          <div style="font-size: 2.6rem; margin-bottom: 8px;">🎄✨🎁</div>
+          <h2>FROHE WEIHNACHTEN!</h2>
+          <p>
+            Du hast alle 5 Vortrags-Fragen erfolgreich gemeistert und das komplette Lösungswort freigeschaltet.
+            Vielen Dank fürs Mitmachen und eine wunderbare Weihnachtszeit!
+          </p>
+        </div>
+      `;
+    }
+
+    function triggerVictoryCelebration() {
+      if (typeof confetti === "function") {
+        confetti({
+          particleCount: 110,
+          spread: 75,
+          origin: { y: 0.6 },
+          colors: ["#f5b942", "#2ecc71", "#c93b3b", "#ffffff"]
+        });
+      }
+    }
+
+    // PNG-Download für die QR-Codes in PowerPoint
+    function downloadQr(qId) {
+      const wrapper = document.getElementById(`qr-box-${qId}`);
+      const canvas = wrapper.querySelector("canvas");
+      const img = wrapper.querySelector("img");
+      const dataUrl = canvas ? canvas.toDataURL("image/png") : img.src;
+
+      const link = document.createElement("a");
+      link.href = dataUrl;
+      link.download = `QR-Code-Vortrag-${qId}.png`;
+      link.click();
+    }
+
+    // Dezente Schneeflocken erzeugen
+    function initSnow() {
+      const container = document.getElementById("snowflakes");
+      const count = 18;
+      for (let i = 0; i < count; i++) {
+        const flake = document.createElement("div");
+        flake.className = "snowflake";
+        flake.textContent = "❄";
+        flake.style.left = Math.random() * 100 + "vw";
+        flake.style.fontSize = (Math.random() * 10 + 10) + "px";
+        flake.style.animationDuration = (Math.random() * 8 + 7) + "s";
+        flake.style.animationDelay = (Math.random() * 5) + "s";
+        container.appendChild(flake);
+      }
+    }
+
+    // Initialisierung beim Laden der Seite
+    initSnow();
+    renderPuzzleGrid();
+    renderMainView();
+  </script>
+</body>
+</html>
