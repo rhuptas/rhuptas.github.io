@@ -108,12 +108,12 @@
       margin-top: 6px;
     }
 
-    /* Lösungswort-Gitter ("Kreuzworträtsel-Leiste") */
+    /* 4-zeiliges Lösungswort-Gitter */
     .puzzle-box {
       background: rgba(19, 56, 43, 0.9);
       border: 1px solid var(--tile-border);
       border-radius: 16px;
-      padding: 18px 12px;
+      padding: 18px 10px;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
       text-align: center;
     }
@@ -130,7 +130,7 @@
     .word-group {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
       align-items: center;
     }
 
@@ -143,14 +143,14 @@
 
     .letter-tile {
       width: 30px;
-      height: 38px;
+      height: 36px;
       background: var(--tile-empty);
       border: 2px solid var(--tile-border);
       border-radius: 7px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.15rem;
+      font-size: 1.1rem;
       font-weight: 800;
       color: transparent;
       transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
@@ -160,21 +160,21 @@
 
     /* Kompaktere Kästchen für das 11-buchstabige Wort "WEIHNACHTEN" auf schmalen Handys */
     .word-row.long-word .letter-tile {
-      width: 25px;
-      height: 34px;
-      font-size: 1rem;
+      width: 24px;
+      height: 32px;
+      font-size: 0.95rem;
     }
 
     @media (min-width: 480px) {
       .letter-tile {
-        width: 38px;
-        height: 46px;
-        font-size: 1.35rem;
+        width: 36px;
+        height: 44px;
+        font-size: 1.3rem;
       }
       .word-row.long-word .letter-tile {
-        width: 34px;
-        height: 44px;
-        font-size: 1.25rem;
+        width: 33px;
+        height: 42px;
+        font-size: 1.2rem;
       }
     }
 
@@ -394,7 +394,7 @@
     }
 
     .victory-banner h2 {
-      font-size: 1.65rem;
+      font-size: 1.55rem;
       color: var(--accent-gold);
       margin-bottom: 10px;
     }
@@ -489,21 +489,24 @@
   <div class="container">
     <header>
       <h1>
-        <!-- Vodafone Speechmark Logo als eingebettetes Vektor-SVG -->
-       <img src="330px-Vodafone_Logo.png" alt="Vodafone Logo" class="brand-logo" />
+        <img src="330px-Vodafone_Logo.png" alt="Vodafone Logo" class="brand-logo" />
         <span>🎄 Weihnachts-Quiz</span>
       </h1>
       <p>Beantworte die Fragen der 5 Vorträge und knacke das Lösungswort!</p>
     </header>
 
-    <!-- LÖSUNGSWORT / KREUZWORTRÄTSEL-GITTER -->
+    <!-- 4-ZEILIGES LÖSUNGSWORT-GITTER -->
     <section class="puzzle-box" aria-label="Lösungswort">
       <div class="puzzle-label">Gesuchtes Lösungswort</div>
       <div class="word-group" id="puzzle-grid">
-        <!-- Zeile 1: FROHE (Indices 0..4) -->
+        <!-- Zeile 1: EB -->
+        <div class="word-row" id="row-word-0"></div>
+        <!-- Zeile 2: WÜNSCHT -->
         <div class="word-row" id="row-word-1"></div>
-        <!-- Zeile 2: WEIHNACHTEN (Indices 5..15) -->
-        <div class="word-row long-word" id="row-word-2"></div>
+        <!-- Zeile 3: FROHE -->
+        <div class="word-row" id="row-word-2"></div>
+        <!-- Zeile 4: WEIHNACHTEN -->
+        <div class="word-row long-word" id="row-word-3"></div>
       </div>
 
       <div class="progress-bar-wrap">
@@ -524,15 +527,25 @@
 
   <script>
     // =========================================================================
-    // 1. DATENMODELL: LÖSUNGSWORT & DIE 5 VORTRAGS-FRAGEN
+    // 1. DATENMODELL: 4-ZEILIGES LÖSUNGSWORT & KRYPTISCHE URL-TOKENS
     // =========================================================================
-    const WORD_1 = "FROHE";       // Indices 0..4
-    const WORD_2 = "WEIHNACHTEN"; // Indices 5..15
-    const FULL_SOLUTION = WORD_1 + WORD_2;
+    // Zeile 0: E(0) B(1)
+    // Zeile 1: W(2) Ü(3) N(4) S(5) C(6) H(7) T(8)
+    // Zeile 2: F(9) R(10) O(11) H(12) E(13)
+    // Zeile 3: W(14) E(15) I(16) H(17) N(18) A(19) C(20) H(21) T(22) E(23) N(24)
+    const WORDS = ["EB", "WÜNSCHT", "FROHE", "WEIHNACHTEN"];
+    const FULL_SOLUTION = WORDS.join("");
 
+    // Anti-Spoiler-Dramaturgie:
+    // V1 ("zwei")                         -> schaltet I (und Z) frei      -> nur Index 16 ("I") -> 1 Buchstabe, null Spoiler!
+    // V2 ("Sign On – Call")               -> schaltet N, C, A frei        -> Indices 4, 6, 18, 19, 20, 24 -> noch komplett rätselhaft!
+    // V3 ("Excel Cost Sheet")             -> schaltet S, T (und L) frei   -> Indices 5, 8, 22 -> "WÜNSCHT" deutet sich erst vage an!
+    // V4 ("Wide Area Network")            -> schaltet R, E (und K) frei   -> Indices 0, 10, 13, 15, 23 -> "FROHE" und "EB" tauchen langsam auf!
+    // V5 ("Filtern nicht möglich...")     -> schaltet B, F, H, O, Ü, W frei -> Indices 1, 2, 3, 7, 9, 11, 12, 14, 17, 21 -> Löst alles komplett auf!
     const QUESTIONS = [
       {
         id: 1,
+        slug: "v1-9k4m2x",
         lecture: "Vortrag 1",
         question: "Wie viele Personen wurden auf der Folie „Unsere Jubilare“ zelebriert?",
         options: [
@@ -541,12 +554,13 @@
           { key: "C", text: "sechs" }
         ],
         correctKey: "A",
-        unlockLabel: "W, E, I",
+        unlockLabel: "I",
         unlockSourceWord: "zwei",
-        unlockIndices: [5, 6, 7]
+        unlockIndices: [16]
       },
       {
         id: 2,
+        slug: "v2-7p3w8n",
         lecture: "Vortrag 2",
         question: "Womit starten wir bei Bids, um die Anforderungen des Kunden genau zu verstehen?",
         options: [
@@ -557,10 +571,11 @@
         correctKey: "C",
         unlockLabel: "N, C, A",
         unlockSourceWord: "Sign On – Call",
-        unlockIndices: [9, 10, 11, 15]
+        unlockIndices: [4, 6, 18, 19, 20, 24]
       },
       {
         id: 3,
+        slug: "v3-4r6t9b",
         lecture: "Vortrag 3",
         question: "Mit welchem Mittel wurden Projektkosten gemanaged, als es den Cost Challenger noch nicht gab?",
         options: [
@@ -569,26 +584,28 @@
           { key: "C", text: "CAPEX Board" }
         ],
         correctKey: "B",
-        unlockLabel: "E, T",
+        unlockLabel: "S, T",
         unlockSourceWord: "Excel Cost Sheet",
-        unlockIndices: [4, 6, 13, 14]
+        unlockIndices: [5, 8, 22]
       },
       {
         id: 4,
+        slug: "v4-2h5j8c",
         lecture: "Vortrag 4",
-        question: "Welcher geographische Netzwerk-Typ ist Gegenstand von Los 1 bei unserem Großkunden im südlichen Raum?",
+        question: "Welcher geographische Netzwerk-Typ ist Gegenstand von Los 1 bei einem großen Kunden?",
         options: [
           { key: "A", text: "Local Area Network" },
           { key: "B", text: "Wide Area Network" },
           { key: "C", text: "Lose? Gibt‘s nur bei Tombolas!" }
         ],
         correctKey: "B",
-        unlockLabel: "R, O",
+        unlockLabel: "R, E",
         unlockSourceWord: "Wide Area Network",
-        unlockIndices: [1, 2]
+        unlockIndices: [0, 10, 13, 15, 23]
       },
       {
         id: 5,
+        slug: "v5-6z1q7d",
         lecture: "Vortrag 5",
         question: "Welcher Kritikpunkt wird bei der gegenwärtigen VEPS-Implementierung genannt?",
         options: [
@@ -597,13 +614,13 @@
           { key: "C", text: "Limitiert auf 500 User, obwohl EB viel mehr Personal hat" }
         ],
         correctKey: "A",
-        unlockLabel: "F, H",
+        unlockLabel: "B, F, H, O, Ü, W",
         unlockSourceWord: "Filtern nicht möglich auf bestimmtes Portfolio",
-        unlockIndices: [0, 3, 8, 12]
+        unlockIndices: [1, 2, 3, 7, 9, 11, 12, 14, 17, 21]
       }
     ];
 
-    const STORAGE_KEY = "xmas_quiz_solved_v1";
+    const STORAGE_KEY = "xmas_quiz_solved_v2";
 
     // =========================================================================
     // 2. SPIELSTAND VERWALTEN (LOCALSTORAGE)
@@ -650,45 +667,43 @@
       const unlocked = getUnlockedIndices();
       const solved = getSolvedQuestions();
 
-      const row1 = document.getElementById("row-word-1");
-      const row2 = document.getElementById("row-word-2");
-      row1.innerHTML = "";
-      row2.innerHTML = "";
+      let globalIndex = 0;
+      WORDS.forEach((word, rowIdx) => {
+        const rowEl = document.getElementById(`row-word-${rowIdx}`);
+        rowEl.innerHTML = "";
 
-      for (let i = 0; i < FULL_SOLUTION.length; i++) {
-        const tile = document.createElement("div");
-        tile.className = "letter-tile";
-        tile.id = `tile-${i}`;
-        tile.textContent = FULL_SOLUTION[i];
+        for (let c = 0; c < word.length; c++) {
+          const idx = globalIndex++;
+          const tile = document.createElement("div");
+          tile.className = "letter-tile";
+          tile.id = `tile-${idx}`;
+          tile.textContent = FULL_SOLUTION[idx];
 
-        if (unlocked.has(i)) {
-          tile.classList.add("unlocked");
-          if (newlyUnlockedIndices.includes(i)) {
-            tile.classList.add("just-unlocked");
+          if (unlocked.has(idx)) {
+            tile.classList.add("unlocked");
+            if (newlyUnlockedIndices.includes(idx)) {
+              tile.classList.add("just-unlocked");
+            }
           }
+          rowEl.appendChild(tile);
         }
-
-        if (i < WORD_1.length) {
-          row1.appendChild(tile);
-        } else {
-          row2.appendChild(tile);
-        }
-      }
+      });
 
       // Fortschrittstext & rein visuelle Badges (keine Links!)
       document.getElementById("progress-text").textContent =
         `Fortschritt: ${solved.length} von ${QUESTIONS.length} Vorträgen gelöst`;
 
       const urlParams = new URLSearchParams(window.location.search);
-      const currentQ = parseInt(urlParams.get("q"), 10);
+      const currentSlug = urlParams.get("q");
 
       const stepsContainer = document.getElementById("progress-steps");
       stepsContainer.innerHTML = "";
 
       QUESTIONS.forEach(q => {
         const isDone = solved.includes(q.id);
+        const isActive = currentSlug === q.slug;
         const badge = document.createElement("span");
-        badge.className = "step-badge" + (isDone ? " done" : "") + (currentQ === q.id ? " active" : "");
+        badge.className = "step-badge" + (isDone ? " done" : "") + (isActive ? " active" : "");
         badge.textContent = isDone ? `✓ V${q.id}` : `V${q.id}`;
         badge.title = `${q.lecture}${isDone ? " (gelöst)" : " (ausstehend)"}`;
         stepsContainer.appendChild(badge);
@@ -719,12 +734,12 @@
           flyer.style.left = `${targetRect.left + (targetRect.width - 34) / 2}px`;
           flyer.style.top = `${targetRect.top + (targetRect.height - 40) / 2}px`;
           flyer.style.transform = "scale(1.15)";
-        }, 40 + i * 90);
+        }, 40 + i * 75);
 
         setTimeout(() => {
           flyer.remove();
           targetTile.classList.add("unlocked", "just-unlocked");
-        }, 800 + i * 90);
+        }, 800 + i * 75);
       });
     }
 
@@ -735,7 +750,7 @@
       const main = document.getElementById("main-content");
       const urlParams = new URLSearchParams(window.location.search);
       const isAdmin = urlParams.get("admin") === "true";
-      const qParam = parseInt(urlParams.get("q"), 10);
+      const qSlug = urlParams.get("q");
       const solved = getSolvedQuestions();
 
       // A) ADMIN-ANSICHT FÜR DIE POWERPOINT-FOLIEN (?admin=true)
@@ -745,7 +760,7 @@
           <div class="lecture-tag">Präsentations-Vorbereitung</div>
           <h2 style="font-size: 1.25rem; margin-bottom: 8px;">QR-Codes für deine 5 PowerPoint-Folien</h2>
           <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.4;">
-            Jeder QR-Code führt direkt zur passenden Vortrags-Frage. Klicke auf „Als PNG speichern“, um den Code in deine Folie einzufügen.
+            Jeder QR-Code besitzt einen eigenen, nicht erratbaren Link zur jeweiligen Vortrags-Frage. Klicke auf „Als PNG speichern“, um den Code in deine Folie einzufügen.
           </p>
           <div class="admin-grid" id="qr-grid"></div>
           <div style="margin-top: 20px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
@@ -756,7 +771,7 @@
 
         const grid = document.getElementById("qr-grid");
         QUESTIONS.forEach(q => {
-          const targetUrl = `${baseUrl}?q=${q.id}`;
+          const targetUrl = `${baseUrl}?q=${q.slug}`;
           const card = document.createElement("div");
           card.className = "qr-card";
           card.innerHTML = `
@@ -779,8 +794,8 @@
         return;
       }
 
-      // B) EINZELNE FRAGE (?q=1 bis ?q=5)
-      const questionObj = QUESTIONS.find(item => item.id === qParam);
+      // B) EINZELNE FRAGE (?q=<kryptischer-slug>)
+      const questionObj = QUESTIONS.find(item => item.slug === qSlug);
       if (questionObj) {
         const alreadySolved = solved.includes(questionObj.id);
 
@@ -820,7 +835,7 @@
         return;
       }
 
-      // C) STARTSEITE / ÜBERSICHT (wenn kein ?q= Parameter übergeben wurde)
+      // C) STARTSEITE / ÜBERSICHT (wenn kein gültiger ?q= Token übergeben wurde)
       // Ungelöste Vorträge sind sichtbar, aber NICHT klickbar!
       if (solved.length === QUESTIONS.length) {
         renderVictoryCard(main);
@@ -837,7 +852,7 @@
               const done = solved.includes(q.id);
               if (done) {
                 return `
-                  <a href="?q=${q.id}" class="option-btn" style="text-decoration:none; border-color: var(--accent-green);">
+                  <a href="?q=${q.slug}" class="option-btn" style="text-decoration:none; border-color: var(--accent-green);">
                     <span class="option-key" style="background: var(--accent-green); color: #0b251c;">✓</span>
                     <span>
                       <strong>${q.lecture}</strong>
@@ -900,7 +915,7 @@
       if (isComplete) {
         feedbackBox.innerHTML = `
           🎉 <strong>Volltreffer!</strong> Die Buchstaben <span class="highlight-letters">${questionObj.unlockLabel}</span> wurden freigeschaltet.<br><br>
-          🎄 <strong>Herzlichen Glückwunsch! Du hast alle 5 Fragen gelöst und das Lösungswort „FROHE WEIHNACHTEN“ komplett geknackt!</strong>
+          🎄 <strong>Herzlichen Glückwunsch! Du hast alle 5 Fragen gelöst und das Lösungswort „EB WÜNSCHT FROHE WEIHNACHTEN“ komplett geknackt!</strong>
         `;
       } else {
         feedbackBox.innerHTML = `
@@ -917,7 +932,7 @@
       container.innerHTML = `
         <div class="victory-banner">
           <div style="font-size: 2.6rem; margin-bottom: 8px;">🎄✨🎁</div>
-          <h2>FROHE WEIHNACHTEN!</h2>
+          <h2>EB WÜNSCHT FROHE WEIHNACHTEN!</h2>
           <p>
             Du hast alle 5 Vortrags-Fragen erfolgreich gemeistert und das komplette Lösungswort freigeschaltet.
             Vielen Dank fürs Mitmachen und eine wunderbare Weihnachtszeit!
