@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Das EB-Weihnachtsquiz 🎄</title>
   <!-- QR-Code Generator Bibliothek (für die PowerPoint-Vorbereitung) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -26,6 +26,7 @@
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+      -webkit-tap-highlight-color: transparent;
     }
 
     body {
@@ -73,16 +74,16 @@
       max-width: 640px;
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 18px;
     }
 
     header {
       text-align: center;
-      margin-bottom: 4px;
+      margin-bottom: 2px;
     }
 
     header h1 {
-      font-size: 1.7rem;
+      font-size: 1.65rem;
       color: var(--accent-gold);
       letter-spacing: 0.5px;
       text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
@@ -110,10 +111,10 @@
 
     /* 4-zeiliges Lösungswort-Gitter */
     .puzzle-box {
-      background: rgba(19, 56, 43, 0.9);
+      background: rgba(19, 56, 43, 0.92);
       border: 1px solid var(--tile-border);
       border-radius: 16px;
-      padding: 18px 10px;
+      padding: 18px 10px 14px;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
       text-align: center;
     }
@@ -156,9 +157,9 @@
       transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
       position: relative;
       user-select: none;
+      -webkit-user-select: none;
     }
 
-    /* Kompaktere Kästchen für das 11-buchstabige Wort "WEIHNACHTEN" auf schmalen Handys */
     .word-row.long-word .letter-tile {
       width: 24px;
       height: 32px;
@@ -219,6 +220,7 @@
       color: var(--text-muted);
       border: 1px solid transparent;
       user-select: none;
+      -webkit-user-select: none;
       cursor: default;
       transition: 0.2s;
     }
@@ -234,7 +236,62 @@
       color: var(--accent-gold);
     }
 
-    /* Hauptkarte (Frage / Übersicht / Finale) */
+    /* iOS / Browser-Sync Hilfe (falls im Inkognito oder anderen Browser gescannt wurde) */
+    .sync-helper {
+      margin-top: 10px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .sync-toggle-btn {
+      background: none;
+      border: none;
+      color: var(--accent-gold-light);
+      text-decoration: underline;
+      font-size: 0.76rem;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+
+    .sync-panel {
+      display: none;
+      margin-top: 10px;
+      padding: 10px;
+      background: rgba(0, 0, 0, 0.25);
+      border-radius: 10px;
+      border: 1px dashed rgba(255, 255, 255, 0.2);
+    }
+
+    .sync-panel.open {
+      display: block;
+    }
+
+    .sync-chips {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .sync-chip {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid var(--tile-border);
+      color: var(--text-light);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .sync-chip.checked {
+      background: rgba(46, 204, 113, 0.25);
+      border-color: var(--accent-green);
+      color: #6ef7a7;
+    }
+
+    /* Hauptkarte */
     .card {
       background: var(--bg-card);
       border: 1px solid var(--tile-border);
@@ -257,7 +314,7 @@
     }
 
     .question-text {
-      font-size: 1.18rem;
+      font-size: 1.16rem;
       line-height: 1.45;
       font-weight: 600;
       margin-bottom: 18px;
@@ -471,8 +528,12 @@
     }
 
     footer {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
       text-align: center;
-      margin-top: 10px;
       font-size: 0.78rem;
       color: var(--text-muted);
     }
@@ -499,13 +560,9 @@
     <section class="puzzle-box" aria-label="Lösungswort">
       <div class="puzzle-label">Gesuchtes Lösungswort</div>
       <div class="word-group" id="puzzle-grid">
-        <!-- Zeile 1: EB -->
         <div class="word-row" id="row-word-0"></div>
-        <!-- Zeile 2: WÜNSCHT -->
         <div class="word-row" id="row-word-1"></div>
-        <!-- Zeile 3: FROHE -->
         <div class="word-row" id="row-word-2"></div>
-        <!-- Zeile 4: WEIHNACHTEN -->
         <div class="word-row long-word" id="row-word-3"></div>
       </div>
 
@@ -514,15 +571,27 @@
           Fortschritt: 0 von 5 Fragen richtig beantwortet
         </div>
         <div class="progress-steps" id="progress-steps"></div>
+
+        <!-- iOS / Browser-Sync Fallback -->
+        <div class="sync-helper">
+          <span>Frühere Buchstaben fehlen? </span>
+          <button type="button" class="sync-toggle-btn" id="toggle-sync-btn">Bereits gelöste Vorträge abhaken</button>
+          <div class="sync-panel" id="sync-panel">
+            <div style="font-size: 0.74rem; color: var(--text-muted); line-height: 1.35;">
+              Falls du einen QR-Code im privaten Modus oder einem anderen Browser gescannt hast, tippe hier deine bereits gelösten Vorträge an:
+            </div>
+            <div class="sync-chips" id="sync-chips"></div>
+          </div>
+        </div>
       </div>
     </section>
 
     <!-- HAUPTBEREICH (FRAGE, ÜBERSICHT ODER ADMIN-QR-CODES) -->
     <main class="card" id="main-content"></main>
 
-	<footer style="display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 14px;">
+    <footer>
       <a href="?admin=true">QR-Codes für Vorträge anzeigen</a>
-      <div style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--text-muted); opacity: 0.85;">
+      <div style="display: inline-flex; align-items: center; gap: 6px; opacity: 0.85;">
         <span>erstellt mit</span>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Gemini Logo">
           <defs>
@@ -543,19 +612,9 @@
     // =========================================================================
     // 1. DATENMODELL: 4-ZEILIGES LÖSUNGSWORT & KRYPTISCHE URL-TOKENS
     // =========================================================================
-    // Zeile 0: E(0) B(1)
-    // Zeile 1: W(2) Ü(3) N(4) S(5) C(6) H(7) T(8)
-    // Zeile 2: F(9) R(10) O(11) H(12) E(13)
-    // Zeile 3: W(14) E(15) I(16) H(17) N(18) A(19) C(20) H(21) T(22) E(23) N(24)
     const WORDS = ["EB", "WÜNSCHT", "FROHE", "WEIHNACHTEN"];
     const FULL_SOLUTION = WORDS.join("");
 
-    // Anti-Spoiler-Dramaturgie:
-    // V1 ("zwei")                         -> schaltet I (und Z) frei      -> nur Index 16 ("I") -> 1 Buchstabe, null Spoiler!
-    // V2 ("Sign On – Call")               -> schaltet N, C, A frei        -> Indices 4, 6, 18, 19, 20, 24 -> noch komplett rätselhaft!
-    // V3 ("Excel Cost Sheet")             -> schaltet S, T (und L) frei   -> Indices 5, 8, 22 -> "WÜNSCHT" deutet sich erst vage an!
-    // V4 ("Wide Area Network")            -> schaltet R, E (und K) frei   -> Indices 0, 10, 13, 15, 23 -> "FROHE" und "EB" tauchen langsam auf!
-    // V5 ("Filtern nicht möglich...")     -> schaltet B, F, H, O, Ü, W frei -> Indices 1, 2, 3, 7, 9, 11, 12, 14, 17, 21 -> Löst alles komplett auf!
     const QUESTIONS = [
       {
         id: 1,
@@ -637,46 +696,45 @@
     const STORAGE_KEY = "xmas_quiz_solved_v2";
 
     // =========================================================================
-    // 2. SPIELSTAND VERWALTEN (iOS-SICHER: LOCALSTORAGE + WINDOW.NAME FALLBACK)
+    // 2. SPIELSTAND VERWALTEN (iOS-SICHER: LOCALSTORAGE + COOKIE + WINDOW.NAME)
     // =========================================================================
     function getSolvedQuestions() {
       const merged = new Set();
 
-      // 1. Versuch: Regulärer localStorage
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         const parsed = raw ? JSON.parse(raw) : [];
-        if (Array.isArray(parsed)) parsed.forEach(id => merged.add(id));
+        if (Array.isArray(parsed)) parsed.forEach(id => merged.add(Number(id)));
       } catch (e) {}
 
-      // 2. Versuch: window.name (überlebt auf iOS Safari selbst im Inkognito-Tab!)
       try {
         if (window.name && window.name.startsWith("XMAS_QUIZ:")) {
           const parsedWin = JSON.parse(window.name.replace("XMAS_QUIZ:", ""));
-          if (Array.isArray(parsedWin)) parsedWin.forEach(id => merged.add(id));
+          if (Array.isArray(parsedWin)) parsedWin.forEach(id => merged.add(Number(id)));
         }
       } catch (e) {}
 
-      // 3. Versuch: Cookie-Fallback (falls localStorage in WebView deaktiviert ist)
       try {
         const match = document.cookie.match(new RegExp("(^| )" + STORAGE_KEY + "=([^;]+)"));
         if (match) {
           const parsedCookie = JSON.parse(decodeURIComponent(match[2]));
-          if (Array.isArray(parsedCookie)) parsedCookie.forEach(id => merged.add(id));
+          if (Array.isArray(parsedCookie)) parsedCookie.forEach(id => merged.add(Number(id)));
         }
       } catch (e) {}
 
-      return Array.from(merged);
+      const result = Array.from(merged).filter(n => n >= 1 && n <= QUESTIONS.length);
+      // Synchronisiere alle Speicherkanäle miteinander
+      if (result.length > 0) {
+        saveSolvedQuestions(result);
+      }
+      return result;
     }
 
     function saveSolvedQuestions(solvedArray) {
-      const json = JSON.stringify(solvedArray);
-      try {
-        localStorage.setItem(STORAGE_KEY, json);
-      } catch (e) {}
-      try {
-        window.name = "XMAS_QUIZ:" + json;
-      } catch (e) {}
+      const unique = Array.from(new Set(solvedArray)).sort();
+      const json = JSON.stringify(unique);
+      try { localStorage.setItem(STORAGE_KEY, json); } catch (e) {}
+      try { window.name = "XMAS_QUIZ:" + json; } catch (e) {}
       try {
         document.cookie = `${STORAGE_KEY}=${encodeURIComponent(json)}; path=/; max-age=86400; SameSite=Lax`;
       } catch (e) {}
@@ -688,6 +746,18 @@
         solved.push(qId);
         saveSolvedQuestions(solved);
       }
+    }
+
+    function toggleManualSolved(qId) {
+      let solved = getSolvedQuestions();
+      if (solved.includes(qId)) {
+        solved = solved.filter(id => id !== qId);
+      } else {
+        solved.push(qId);
+      }
+      saveSolvedQuestions(solved);
+      renderPuzzleGrid();
+      renderMainView();
     }
 
     function resetProgress() {
@@ -738,7 +808,6 @@
         }
       });
 
-      // Fortschrittstext & rein visuelle Badges (keine Links!)
       document.getElementById("progress-text").textContent =
         `Fortschritt: ${solved.length} von ${QUESTIONS.length} Fragen richtig beantwortet`;
 
@@ -748,14 +817,26 @@
       const stepsContainer = document.getElementById("progress-steps");
       stepsContainer.innerHTML = "";
 
+      const syncChipsContainer = document.getElementById("sync-chips");
+      syncChipsContainer.innerHTML = "";
+
       QUESTIONS.forEach(q => {
         const isDone = solved.includes(q.id);
         const isActive = currentSlug === q.slug;
+
+        // Visuelles Badge (nicht klickbar)
         const badge = document.createElement("span");
         badge.className = "step-badge" + (isDone ? " done" : "") + (isActive ? " active" : "");
         badge.textContent = isDone ? `✓ V${q.id}` : `V${q.id}`;
-        badge.title = `${q.lecture}${isDone ? " (gelöst)" : " (ausstehend)"}`;
         stepsContainer.appendChild(badge);
+
+        // Sync-Chip im aufklappbaren iOS-Hilfemenü
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "sync-chip" + (isDone ? " checked" : "");
+        chip.textContent = isDone ? `✓ Vortrag ${q.id}` : `Vortrag ${q.id}`;
+        chip.addEventListener("click", () => toggleManualSolved(q.id));
+        syncChipsContainer.appendChild(chip);
       });
     }
 
@@ -813,7 +894,7 @@
           </p>
           <div class="admin-grid" id="qr-grid"></div>
           <div style="margin-top: 20px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-            <button class="btn-outline" style="margin-top:0;" onclick="resetProgress()">Eigenen Test-Fortschritt zurücksetzen</button>
+            <button class="btn-outline" style="margin-top:0;" onclick="resetProgress()">Eigenen Quiz-Fortschritt zurücksetzen</button>
             <a href="${baseUrl}" style="color: var(--accent-gold); font-size: 0.88rem; text-decoration: none; font-weight: 600;">← Zurück zum Quiz</a>
           </div>
         `;
@@ -884,13 +965,12 @@
         return;
       }
 
-      // C) STARTSEITE / ÜBERSICHT (wenn kein gültiger ?q= Token übergeben wurde)
-      // Ungelöste Vorträge sind sichtbar, aber NICHT klickbar!
+      // C) STARTSEITE / ÜBERSICHT
       if (solved.length === QUESTIONS.length) {
         renderVictoryCard(main);
       } else {
         main.innerHTML = `
-          <div class="lecture-tag">Willkommen im ConnectET - Weihnachtsedition!</div>
+          <div class="lecture-tag">Willkommen im Teams-Call</div>
           <h2 style="font-size: 1.25rem; margin-bottom: 10px;">So funktioniert das Weihnachtsquiz</h2>
           <p style="font-size: 0.95rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 16px;">
             Am Ende jedes der <strong>5 Vorträge</strong> wird ein QR-Code eingeblendet. Scanne ihn einfach mit deinem Smartphone (oder nutze den Link im Chat).
@@ -968,10 +1048,10 @@
         `;
       } else {
         feedbackBox.innerHTML = `
-          ✅ <strong>Richtig!</strong> Es wurden die Buchstaben
+          ✅ <strong>Richtig!</strong> Aus <em>„${questionObj.unlockSourceWord}“</em> wurden die Buchstaben
           <span class="highlight-letters">${questionObj.unlockLabel}</span> oben im Lösungswort freigeschaltet.<br><br>
           <span style="font-size: 0.88rem; opacity: 0.9;">
-            Dein Fortschritt ist auf diesem Gerät gespeichert. Scanne nach dem nächsten Vortrag einfach den nächsten QR-Code!
+            Dein Fortschritt ist gespeichert. Scanne nach dem nächsten Vortrag einfach den nächsten QR-Code!
           </span>
         `;
       }
@@ -1027,6 +1107,28 @@
         container.appendChild(flake);
       }
     }
+
+    // Event-Listener für iOS Safari Tab-Wechsel & Storage-Sync
+    document.getElementById("toggle-sync-btn").addEventListener("click", () => {
+      document.getElementById("sync-panel").classList.toggle("open");
+    });
+
+    window.addEventListener("storage", () => {
+      renderPuzzleGrid();
+      renderMainView();
+    });
+
+    window.addEventListener("pageshow", () => {
+      renderPuzzleGrid();
+      renderMainView();
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        renderPuzzleGrid();
+        renderMainView();
+      }
+    });
 
     initSnow();
     renderPuzzleGrid();
