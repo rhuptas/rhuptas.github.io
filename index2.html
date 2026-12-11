@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Weihnachtsquiz 🎄</title>
+  <title>Das EB-Weihnachtsquiz 🎄</title>
   <!-- QR-Code Generator Bibliothek (für die PowerPoint-Vorbereitung) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <!-- Konfetti-Effekt für das Finale -->
@@ -252,7 +252,7 @@
       padding: 4px 10px;
       border-radius: 6px;
       margin-bottom: 10px;
-      text-transform: uppercase;
+      text-transform: normal;
       letter-spacing: 0.8px;
     }
 
@@ -490,9 +490,9 @@
     <header>
       <h1>
         <img src="330px-Vodafone_Logo.png" alt="Vodafone Logo" class="brand-logo" />
-        <span>🎄 Weihnachts-Quiz</span>
+        <span>🎄 EB-Weihnachts-Quiz</span>
       </h1>
-      <p>Beantworte die Fragen der 5 Vorträge und knacke das Lösungswort!</p>
+      <p>Beantworte die Fragen aus den 5 Vorträgen und knacke das Lösungswort!</p>
     </header>
 
     <!-- 4-ZEILIGES LÖSUNGSWORT-GITTER -->
@@ -511,7 +511,7 @@
 
       <div class="progress-bar-wrap">
         <div style="font-size: 0.8rem; color: var(--text-muted);" id="progress-text">
-          Fortschritt: 0 von 5 Vorträgen gelöst
+          Fortschritt: 0 von 5 Fragen richtig beantwortet
         </div>
         <div class="progress-steps" id="progress-steps"></div>
       </div>
@@ -520,8 +520,22 @@
     <!-- HAUPTBEREICH (FRAGE, ÜBERSICHT ODER ADMIN-QR-CODES) -->
     <main class="card" id="main-content"></main>
 
-    <footer>
+	<footer style="display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 14px;">
       <a href="?admin=true">QR-Codes für Vorträge anzeigen</a>
+      <div style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--text-muted); opacity: 0.85;">
+        <span>erstellt mit</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Gemini Logo">
+          <defs>
+            <linearGradient id="gemini-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#4285F4" />
+              <stop offset="50%" stop-color="#9B72CB" />
+              <stop offset="100%" stop-color="#D96570" />
+            </linearGradient>
+          </defs>
+          <path d="M12 1C12 7.075 16.925 12 23 12C16.925 12 12 16.925 12 23C12 16.925 7.075 12 1 12C7.075 12 12 7.075 12 1Z" fill="url(#gemini-grad)" />
+        </svg>
+        <strong style="color: var(--text-light); font-weight: 600;">Gemini</strong>
+      </div>
     </footer>
   </div>
 
@@ -569,15 +583,15 @@
           { key: "C", text: "Sign On – Call" }
         ],
         correctKey: "C",
-        unlockLabel: "N, C, A",
+        unlockLabel: "N, C",
         unlockSourceWord: "Sign On – Call",
-        unlockIndices: [4, 6, 18, 19, 20, 24]
+        unlockIndices: [4, 6, 18, 20, 24]
       },
       {
         id: 3,
         slug: "v3-4r6t9b",
         lecture: "Vortrag 3",
-        question: "Mit welchem Mittel wurden Projektkosten gemanaged, als es den Cost Challenger noch nicht gab?",
+        question: "Wobei soll uns zukünftig der Cost Challenger helfen? Beim Befüllen des:",
         options: [
           { key: "A", text: "WBS Management Tool" },
           { key: "B", text: "Excel Cost Sheet" },
@@ -592,16 +606,16 @@
         id: 4,
         slug: "v4-2h5j8c",
         lecture: "Vortrag 4",
-        question: "Welcher geographische Netzwerk-Typ ist Gegenstand von Los 1 bei einem großen Kunden?",
+        question: "Was war der Gegenstand/der Scope von Los 1 bei unserem Großkunden im südlichen Raum?",
         options: [
-          { key: "A", text: "Local Area Network" },
-          { key: "B", text: "Wide Area Network" },
+          { key: "A", text: "Cloud Services" },
+          { key: "B", text: "WAN" },
           { key: "C", text: "Lose? Gibt‘s nur bei Tombolas!" }
         ],
         correctKey: "B",
-        unlockLabel: "R, E",
+        unlockLabel: "R, E, A",
         unlockSourceWord: "Wide Area Network",
-        unlockIndices: [0, 10, 13, 15, 23]
+        unlockIndices: [0, 10, 13, 15, 19, 23]
       },
       {
         id: 5,
@@ -726,7 +740,7 @@
 
       // Fortschrittstext & rein visuelle Badges (keine Links!)
       document.getElementById("progress-text").textContent =
-        `Fortschritt: ${solved.length} von ${QUESTIONS.length} Vorträgen gelöst`;
+        `Fortschritt: ${solved.length} von ${QUESTIONS.length} Fragen richtig beantwortet`;
 
       const urlParams = new URLSearchParams(window.location.search);
       const currentSlug = urlParams.get("q");
@@ -876,11 +890,11 @@
         renderVictoryCard(main);
       } else {
         main.innerHTML = `
-          <div class="lecture-tag">Willkommen im Teams-Call</div>
+          <div class="lecture-tag">Willkommen im ConnectET - Weihnachtsedition!</div>
           <h2 style="font-size: 1.25rem; margin-bottom: 10px;">So funktioniert das Weihnachtsquiz</h2>
           <p style="font-size: 0.95rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 16px;">
             Am Ende jedes der <strong>5 Vorträge</strong> wird ein QR-Code eingeblendet. Scanne ihn einfach mit deinem Smartphone (oder nutze den Link im Chat).
-            Jede richtige Antwort schaltet automatisch die passenden Buchstaben oben im Lösungswort frei!
+            Jede richtige Antwort schaltet automatisch bestimmte Buchstaben oben im Lösungswort frei!
           </p>
           <div class="options-list">
             ${QUESTIONS.map(q => {
@@ -904,7 +918,7 @@
                   <span>
                     <strong>${q.lecture}</strong>
                     <span style="display:block; font-size:0.82rem; color: var(--text-muted);">
-                      🔒 Wird nach dem Vortrag per QR-Code freigeschaltet
+                      🔒 Die Frage wird nach dem Vortrag per QR-Code freigeschaltet
                     </span>
                   </span>
                 </div>
@@ -954,7 +968,7 @@
         `;
       } else {
         feedbackBox.innerHTML = `
-          ✅ <strong>Richtig!</strong> Aus <em>„${questionObj.unlockSourceWord}“</em> wurden die Buchstaben
+          ✅ <strong>Richtig!</strong> Es wurden die Buchstaben
           <span class="highlight-letters">${questionObj.unlockLabel}</span> oben im Lösungswort freigeschaltet.<br><br>
           <span style="font-size: 0.88rem; opacity: 0.9;">
             Dein Fortschritt ist auf diesem Gerät gespeichert. Scanne nach dem nächsten Vortrag einfach den nächsten QR-Code!
