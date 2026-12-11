@@ -623,28 +623,63 @@
     const STORAGE_KEY = "xmas_quiz_solved_v2";
 
     // =========================================================================
-    // 2. SPIELSTAND VERWALTEN (LOCALSTORAGE)
+    // 2. SPIELSTAND VERWALTEN (iOS-SICHER: LOCALSTORAGE + WINDOW.NAME FALLBACK)
     // =========================================================================
     function getSolvedQuestions() {
+      const merged = new Set();
+
+      // 1. Versuch: Regulärer localStorage
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed : [];
-      } catch (e) {
-        return [];
-      }
+        if (Array.isArray(parsed)) parsed.forEach(id => merged.add(id));
+      } catch (e) {}
+
+      // 2. Versuch: window.name (überlebt auf iOS Safari selbst im Inkognito-Tab!)
+      try {
+        if (window.name && window.name.startsWith("XMAS_QUIZ:")) {
+          const parsedWin = JSON.parse(window.name.replace("XMAS_QUIZ:", ""));
+          if (Array.isArray(parsedWin)) parsedWin.forEach(id => merged.add(id));
+        }
+      } catch (e) {}
+
+      // 3. Versuch: Cookie-Fallback (falls localStorage in WebView deaktiviert ist)
+      try {
+        const match = document.cookie.match(new RegExp("(^| )" + STORAGE_KEY + "=([^;]+)"));
+        if (match) {
+          const parsedCookie = JSON.parse(decodeURIComponent(match[2]));
+          if (Array.isArray(parsedCookie)) parsedCookie.forEach(id => merged.add(id));
+        }
+      } catch (e) {}
+
+      return Array.from(merged);
+    }
+
+    function saveSolvedQuestions(solvedArray) {
+      const json = JSON.stringify(solvedArray);
+      try {
+        localStorage.setItem(STORAGE_KEY, json);
+      } catch (e) {}
+      try {
+        window.name = "XMAS_QUIZ:" + json;
+      } catch (e) {}
+      try {
+        document.cookie = `${STORAGE_KEY}=${encodeURIComponent(json)}; path=/; max-age=86400; SameSite=Lax`;
+      } catch (e) {}
     }
 
     function markQuestionSolved(qId) {
       const solved = getSolvedQuestions();
       if (!solved.includes(qId)) {
         solved.push(qId);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(solved));
+        saveSolvedQuestions(solved);
       }
     }
 
     function resetProgress() {
-      localStorage.removeItem(STORAGE_KEY);
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      try { window.name = ""; } catch (e) {}
+      try { document.cookie = `${STORAGE_KEY}=; path=/; max-age=0`; } catch (e) {}
       renderPuzzleGrid();
       renderMainView();
     }
