@@ -575,6 +575,7 @@
         <!-- iOS / Browser-Sync Fallback -->
         <div class="sync-helper">
           <span>Frühere Buchstaben fehlen? </span>
+          <button type="button" class="sync-toggle-btn" id="toggle-sync-btn">Bereits gelöste Vorträge abhaken</button>
           <div class="sync-panel" id="sync-panel">
             <div style="font-size: 0.74rem; color: var(--text-muted); line-height: 1.35;">
               Falls du einen QR-Code im privaten Modus oder einem anderen Browser gescannt hast, tippe hier deine bereits gelösten Vorträge an:
@@ -589,6 +590,7 @@
     <main class="card" id="main-content"></main>
 
     <footer>
+      <a href="?admin=true">QR-Codes für Vorträge anzeigen</a>
       <div style="display: inline-flex; align-items: center; gap: 6px; opacity: 0.85;">
         <span>erstellt mit</span>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Gemini Logo">
